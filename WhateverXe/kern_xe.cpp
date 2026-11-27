@@ -16208,7 +16208,27 @@ bool XE::wrapTGLCSBInit(void *streamer,void *owner,void *loop,void *scheduler,un
  }
  return ok;
 }
-void XE::wrapTGLCSBWake(void *streamer) { tglCSBInitialize(streamer); }
+// X1603ZA S3 wake: the engines come back from power-on reset with GFX_MODE = 0 and the
+// wake path does not run initModeRegisters, so the 12-entry CSB / execlist bit that the
+// initModeRegisters patch above sets at boot is lost (read as 0 on all 6 engines here).
+// Restore it with the same masked write, before the CSB state is re-initialized and before
+// the first submission. Only the GFX_MODE part of the T14G4 Deep Idle wake fix
+// (chxnathanaels/T14g4-hackintosh c59a6a66); no CSB drop or head realign.
+// Off: -wex-wakemode-off. X1603WakeMode = {wakes, then per engine: before, after}.
+static uint32_t x1603WakeMode[1+2*arrsize(tglCSBEngines)];
+void XE::wrapTGLCSBWake(void *streamer) {
+ static int off=-1;
+ if (off<0) off=checkKernelArgument("-wex-wakemode-off");
+ if (!off) {
+  TGLCSBIO io(streamer,0);io.acquire();
+  auto mode=reinterpret_cast<volatile uint32_t *>(io.bar+io.modeReg);
+  const uint32_t before=*mode;
+  if (before!=~0U && !(before&8)) {*mode=0x00080008;(void)*mode;}
+  ++x1603WakeMode[0];x1603WakeMode[1+2*io.engine]=before;x1603WakeMode[2+2*io.engine]=*mode;
+  IORegistryEntry::getRegistryRoot()->setProperty("X1603WakeMode",x1603WakeMode,sizeof(x1603WakeMode));
+ }
+ tglCSBInitialize(streamer);
+}
 void XE::wrapTGLCSBReset(void *streamer) {
  tglCSBInitialize(streamer);
  FunctionCast(wrapTGLCSBReset,callbackXE->orgTGLCSBReset)(streamer);
