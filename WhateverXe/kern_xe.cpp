@@ -11709,6 +11709,11 @@ bool XE::prepareDisplay13Wake(IOService *fb) {
     if(!c.lock || !fb || fb->getMetaClass()->getClassSize()<0x4B90)return true;
     auto controller=Display13FBMemory::field<IOService *>(fb,0x1D0);
     const uint32_t fbIdx=Display13FBMemory::field<uint32_t>(fb,0x1DC);
+    // Retain through revalidation, then release outside both locks.
+    struct MapHold {
+        IOMemoryMap *map {};
+        ~MapHold() { if(map)map->release(); }
+    } heldBar;
     Display13WakeGateGuard gateGuard {};
     uint32_t wakeStats[12] {};
     bool publishStats=false;
@@ -11778,6 +11783,7 @@ bool XE::prepareDisplay13Wake(IOService *fb) {
         if(driver==UINT32_MAX) {
             auto barMap=c.map;
             barMap->retain();
+            heldBar.map=barMap;
             IOLockUnlock(c.lock);
             Display13FBBootIO unlockedIO{barMap};
             struct BarIO {
@@ -11786,8 +11792,9 @@ bool XE::prepareDisplay13Wake(IOService *fb) {
                 void sleepMs(unsigned ms) const { IOSleep(ms); }
             } barIO {unlockedIO};
             const auto barResult=Display13Wake::waitBarReady(barIO,Display13Power::Driver,driver);
-            barMap->release();
             IOLockLock(c.lock);
+            // A settled read is valid only for the same retained BAR mapping.
+            const bool sameMap=c.map==barMap;
             c.wakeStats.recordBar(barResult);
             if(!barResult.ok) {
                 c.wakeStats.recordRestoreFailure(3,barResult.retries);
@@ -11810,7 +11817,7 @@ bool XE::prepareDisplay13Wake(IOService *fb) {
                 display13WakeStatsPublish(wakeStats);
                 return true;
             }
-            if(c.workLoop!=loop || Display13FBMemory::field<IOWorkLoop *>(c.controller,0xE00)!=loop || !c.map) {
+            if(c.workLoop!=loop || Display13FBMemory::field<IOWorkLoop *>(c.controller,0xE00)!=loop || !sameMap) {
                 c.wakeStats.recordRestoreFailure(2,3);
                 display13WakeStatsSnapshotLocked(wakeStats);
                 IOLockUnlock(c.lock);

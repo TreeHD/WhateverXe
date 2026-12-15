@@ -857,6 +857,7 @@ and `WEXDisplay13WakeGate` statistics. The Python job executes the production
 `wrapAlderLakeNPowerOverride` bodies under a strict lock-order and refcount
 harness: `c.lock` must be dropped before acquiring `c.workLoop` (canonical
 `workLoop -> c.lock` order) or sleeping on BAR0, post-wait state changes must
-fail closed without leaking locks or references, and four semantic mutations
+reject a replaced work loop or BAR mapping without leaking locks or references,
+and five semantic mutations
 must be rejected. Real IOKit scheduling, PCI D3->D0 resume timing, and physical
 panel wake require hardware validation.

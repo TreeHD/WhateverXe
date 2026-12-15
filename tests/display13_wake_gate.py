@@ -6,9 +6,8 @@ prepareDisplay13Wake, wrapAlderLakeNPowerRestore, stopDisplay13Engine, and
 wrapAlderLakeNPowerOverride bodies from WhateverXe/kern_xe.cpp and executes
 them under a strict lock-order, refcount, and contention harness.
 
-Also verifies four semantic mutations (missing c.lock drop, single-shot gate
-acquisition, missing BAR0 settle wait, and missing post-wait workLoop
-re-validation) fail this contract.
+Also checks rejection of five mutations covering lock order, contention,
+BAR0 settling, workLoop changes and replacement of the active mapping.
 """
 from pathlib import Path
 import re
@@ -72,7 +71,12 @@ static void checkNotHoldingOwnerLock() {
 }
 
 static void IODelay(unsigned) { checkNotHoldingOwnerLock(); ++gDelayCalls; }
-static void IOSleep(unsigned) { checkNotHoldingOwnerLock(); ++gSleepCalls; }
+static void (*onSleep)() = nullptr;
+static void IOSleep(unsigned) {
+    checkNotHoldingOwnerLock();
+    ++gSleepCalls;
+    if (onSleep) onSleep();
+}
 static void IOLog(const char *, ...) {}
 
 struct OSMetaClass {
@@ -101,7 +105,7 @@ struct IOMemoryMap {
     unsigned invalidDriverReads {0};
     unsigned driverReads {0};
     void retain() { ++refs; }
-    void release() { assert(refs > 0); --refs; }
+    void release() { assert(!gOwnerLock.held && refs > 0); --refs; }
     uintptr_t getVirtualAddress() { return reinterpret_cast<uintptr_t>(regs.data()); }
 };
 
@@ -394,6 +398,20 @@ int main() {
         assert(gLastWakeStats[6] == 1 && gLastWakeStats[9] == 1 && gLastWakeStats[10] == 3);
     }
 
+    // A valid read from a superseded BAR must never trigger restoration.
+    {
+        Fixture f;
+        static IOMemoryMap replacement;
+        f.map.invalidDriverReads = 3;
+        onSleep = [] { display13FBPower.map = &replacement; };
+        const bool ok = XE::prepareDisplay13Wake(&f.fb);
+        onSleep = nullptr;
+        assert(gSleepCalls == 1 && display13FBPower.map == &replacement);
+        assert(!ok && gRestoreCalls == 0 && gPortRestoreCalls == 0);
+        assert(!gOwnerLock.held && !f.loop.gateHeld && f.loop.refs == 1 && f.map.refs == 1);
+        assert(gLastWakeStats[10] == 2 && gLastWakeStats[11] == 3);
+    }
+
     // 5. prepareDisplay13Wake: c.workLoop mutated while c.lock dropped -> fail closed.
     {
         Fixture f;
@@ -512,7 +530,11 @@ def main() -> None:
     assert m4 != PREPARE_WAKE
     build_and_run(m4, False, "missing-workloop-revalidation")
 
-    print("PASS display13_wake_gate: 4/4 semantic mutations rejected")
+    m5 = PREPARE_WAKE.replace("c.map==barMap", "c.map!=nullptr", 1)
+    assert m5 != PREPARE_WAKE
+    build_and_run(m5, False, "accept-replaced-bar")
+
+    print("PASS display13_wake_gate: 5/5 semantic mutations rejected")
 
 
 if __name__ == "__main__":
