@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.9.0
+
+Use with WhateverXe Graphics 0.4.6.
+
+### Added
+
+- Support startup on a USB-C DisplayPort Alt Mode display on compatible Alder Lake and Raptor Lake systems, including laptops with the lid closed.
+- Handle more startup configurations where the firmware mirrors the boot screen to USB-C and another display. These mirrored configurations remain unverified on hardware.
+- Use the panel’s link rate table to set up the internal eDP display on Tiger Lake laptops.
+
+### Fixed
+
+- Fix internal display detection on some Alder Lake and Raptor Lake laptops when the firmware does not identify the active panel profile.
+- Fix cases where opening the lid after starting on an external display left the internal screen off. Improve display updates with multiple screens connected.
+- With `-wex-tgl-edp-keep` enabled, avoid resetting a working Tiger Lake eDP link at startup when the display mode and color depth already match. Keep the last verified panel capabilities if a later read fails.
+- Retry transient DisplayPort communication errors during link training and check that all lanes are aligned before enabling video.
+- Report failed display buffer allocations to macOS and stop using incomplete buffers during mode changes.
+
+## 0.8.7
+
+Use with WhateverXe Graphics 0.4.6.
+
+### Added
+
+- Add `-wex-no-edp` for Tiger Lake systems without an internal eDP panel, avoiding AUX requests to the absent panel.
+
+### Fixed
+
+- Correct depth readback from heap-backed textures.
+- Fix missing texture-copy results when rendering and copying within the same command buffer.
+- Prevent a work-queue kernel panic while dependent GPU work is still making progress.
+- Fix native low-latency hardware H.264 encoding on the tested Tiger Lake system on Monterey through Tahoe.
+
+Low-latency H.264 session creation on the tested Alder Lake-H system still fails on Big Sur through Tahoe. Big Sur frame drops and GPU hangs during some video workloads remain unresolved.
+
 ## 0.8.6
 
 Use with WhateverXe Graphics 0.4.5.
