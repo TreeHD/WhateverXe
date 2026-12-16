@@ -12,7 +12,7 @@ the mandatory local dependencies of each OS's actual VA driver and exercises
 the production WebKit GPU access decision for their installed paths. The
 kernel signing queries are modeled. The default xe_data_access run also
 checks VP9 publication, existing values, both decoder switches independently
-and together, Data mount aliases, invalid clients and exact image names. Safari playback requires a separate test.
+and together, AV1 disable precedence, Data mount aliases, invalid clients and exact image names. Safari playback requires a separate test.
 
 `tgl_retained_depth` exercises the Display12 partial-mode callback for RGB
 eDP, fixed external DP and DP Alt Mode. It checks 6/8/10 bpc and a 12-bpc stream

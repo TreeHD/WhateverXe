@@ -21,20 +21,12 @@ cp codecs/XeAV1/LICENSE codecs/XeAV1/build/XeAV1Ldr "$out/XeAV1/"
 ditto codecs/XeAV1/build/XeAV1.bundle "$out/XeAV1/XeAV1.bundle"
 cp codecs/XeAV1/Tools/mtl_dep.py "$out/XeAV1/Tools/"
 cp docs/video-decoders.md "$out/"
-# Keep tmp alive until the upstream EXIT trap runs under bash -u.
-sed 's/^  local tmp target_name=/  local target_name=/' codecs/XeAV1/Tools/install.sh > "$out/XeAV1/Tools/install.sh"
-# Require an explicit identity before touching a signed driver.
-sed -e '2i\
-set -e
-' -e '/^    root;/i\
-    : "${SIGN_IDENTITY:?Provide a trusted signing identity}"
-' -e 's/|| echo "WARNING: signing $1 failed"/|| exit 1/' \
-    -e '/^ *cp /s/ \&\& /; /g' codecs/XeVP9/install.sh > "$out/XeVP9/install.sh"
+python3 tools/stage-codecs.py
 for installer in "$out/XeVP9/install.sh" "$out/XeAV1/Tools/install.sh"; do
     bash -n "$installer"
 done
 plutil -lint "$out/XeAV1/XeAV1.bundle/Contents/Info.plist"
 for binary in "$out/XeVP9/build/V9" "$out/XeAV1/XeAV1Ldr" "$out/XeAV1/XeAV1.bundle/Contents/MacOS/XeAV1"; do
-    lipo -verify_arch x86_64 "$binary"
+    lipo "$binary" -verify_arch x86_64
 done
 git ls-tree HEAD -- codecs/XeVP9 codecs/XeAV1 > "$out/revisions.txt"

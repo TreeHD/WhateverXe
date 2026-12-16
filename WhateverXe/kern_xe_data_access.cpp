@@ -30,6 +30,10 @@ bool knownOS() {
     const auto v = getKernelVersion();
     return v >= KernelVersion::BigSur && v <= KernelVersion::Tahoe;
 }
+XeDataPolicy::Decoders decoderOptions() {
+    return {checkKernelArgument("-wex-g15-vp9"),
+        checkKernelArgument("-wex-av1") && !checkKernelArgument("-xeav1off")};
+}
 bool allowed(void *vnode, bool executable) {
     if (!ready || !vnode) return false;
     char path[1024];
@@ -76,8 +80,7 @@ int checkMap(void *cred, void *file, void *label, int prot, int flags, uint64_t 
 
 void XeDataAccess::init() {
     if (!knownOS()) return;
-    decoders.vp9 = checkKernelArgument("-wex-g15-vp9");
-    decoders.av1 = checkKernelArgument("-wex-av1") && !checkKernelArgument("-xeav1off");
+    decoders = decoderOptions();
     lilu.onKextLoadForce(&sandbox);
 }
 KernelPatcher::KextInfo &XeDataAccess::dependency() { return sandbox; }

@@ -12,6 +12,12 @@ harness = r'''
 namespace KernelVersion { enum { Catalina=19, BigSur, Monterey, Ventura, Sonoma, Sequoia, Tahoe }; }
 int version=20; int getKernelVersion() { return version; }
 XeDataPolicy::Decoders decoders {};
+bool vp9Flag=false, av1Flag=false, offFlag=false;
+bool checkKernelArgument(const char *arg) {
+    if (!strcmp(arg,"-wex-g15-vp9")) return vp9Flag;
+    if (!strcmp(arg,"-wex-av1")) return av1Flag;
+    assert(!strcmp(arg,"-xeav1off")); return offFlag;
+}
 struct Registry {
     const char *value = nullptr;
     const char *getProperty(const char *key) { assert(!strcmp(key,"IOGVAXDecode")); return value; }
@@ -45,7 +51,10 @@ int main(int argc, char **argv) {
         "/Library/GPUBundles/XeAV1.bundle/Contents/MacOS/XeAV1"
     };
     for (bool vp9 : {false,true}) for (bool av1 : {false,true}) {
-        decoders={vp9,av1};
+        vp9Flag=vp9; av1Flag=av1;
+        offFlag=true; decoders=decoderOptions();
+        assert(decoders.vp9==vp9 && !decoders.av1);
+        offFlag=false; decoders=decoderOptions();
         for (int i=0;i<4;++i) {
             const bool expected=i==0 ? vp9 : av1;
             char path[512];

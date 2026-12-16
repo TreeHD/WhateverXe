@@ -20,7 +20,10 @@ The following commands run from that directory or the extracted artifact.
 Each installer modifies files under `/Library/GPUBundles` immediately.
 Keep a separate bootable EFI and a complete copy of GPUBundles.
 Use a signing identity trusted by your existing AMFI configuration.
-Do not reuse installer backups from a different Graphics version.
+Installation refuses an existing backup directory. After successful removal,
+verify the original driver is restored and archive the matching backup
+directory outside /Library before upgrading or reinstalling. Never discard
+a backup to bypass this check. Signing and file replacement are not atomic.
 Test one decoder at a time. Quit video apps before changing either driver.
 
 ## VP9
