@@ -1,0 +1,6 @@
+[submodule "codecs/XeVP9"]
+	path = codecs/XeVP9
+	url = https://github.com/rodgod-rr/XeVP9.git
+[submodule "codecs/XeAV1"]
+	path = codecs/XeAV1
+	url = https://github.com/AbyanDimas/XeAV1.git

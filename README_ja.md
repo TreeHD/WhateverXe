@@ -57,6 +57,8 @@ AMFIPass 1.4.1 Modから移行する場合は、OpenCoreから旧Mod版の項目
 
 Graphicsは`/Library`への配置とAuxKC生成を行い、Systemファイルやsnapshotにはパッチしません。旧Xe System patchは先に復元してください。他のroot patchに[OCLP](https://github.com/dortania/OpenCore-Legacy-Patcher)を使う場合は、AMFIAnchorとInjectorの後にOCLPのAMFIPassを読み込んでください。
 
+[オプションの VP9 / AV1 デコード](docs/video-decoders.md) には別途ユーザー空間ドライバーと設定が必要です。どちらも実験的な機能です。
+
 ## 設定
 
 ### 必須ブート引数

@@ -1,4 +1,5 @@
 #include "kern_display13_color.hpp"
+#include "kern_xe_data_policy.hpp"
 #include <mach/clock.h>
 #include <IOKit/IOMessage.h>
 #include <IOKit/IOTimerEventSource.h>
@@ -16329,6 +16330,9 @@ bool XE::wrapTGLAcceleratorStart(IOService *that, IOService *provider) {
 	if (!that->getProperty("IOGVAHEVCDecode") &&
 	    OSDynamicCast(OSDictionary, that->getProperty("IOGVAHEVCDecodeCapabilities")))
 		that->setProperty("IOGVAHEVCDecode", "2");
+
+	// AppleGVAVPXDecoder checks this key before opening the optional XeVP9 VA context.
+	XeDataPolicy::publishVP9(that, checkKernelArgument("-wex-g15-vp9"));
 
 	if (!tglBlitScratchSize || (*tglBlitScratchSize!=0xD240 && *tglBlitScratchSize!=0xE000)) {
 		SYSLOG("igfx", "TGL blit scratch parameter mismatch");

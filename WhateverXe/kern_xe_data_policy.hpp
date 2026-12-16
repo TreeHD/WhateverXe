@@ -31,21 +31,35 @@ inline bool file(const char *path, bool executable) {
     if (!strcmp(path, "MacOS/adapter.dylib") || !strcmp(path, "MacOS/libigc-tgl.dylib")) return true;
     return !executable && (!strcmp(path, "MacOS/runtime.igc64.bc") || !strcmp(path, "Info.plist"));
 }
-inline Client clientForFile(const char *path, bool executable) {
+struct Decoders {
+    bool vp9;
+    bool av1;
+};
+template <typename Registry>
+inline void publishVP9(Registry *entry, bool enabled) {
+    if (enabled && !entry->getProperty("IOGVAXDecode"))
+        entry->setProperty("IOGVAXDecode", "2");
+}
+inline Client clientForFile(const char *path, bool executable, Decoders codecs = {}) {
     if (file(path, executable)) return Client::Compiler;
     // WebKit already permits Data reads; allow executable maps of fixed GPU images.
     if (!path || !executable) return Client::None;
     constexpr const char data[] = "/System/Volumes/Data";
     if (!strncmp(path, data, sizeof(data)-1)) path += sizeof(data)-1;
+    if (codecs.av1 && !strcmp(path, "/Library/GPUBundles/XeAV1.bundle/Contents/MacOS/XeAV1"))
+        return Client::WebKitGPU;
     constexpr const char va[] = "/Library/GPUBundles/AppleIntelTGLGraphicsVADriver.bundle/Contents/MacOS/";
     if (!strncmp(path, va, sizeof(va)-1)) {
         path += sizeof(va)-1;
-        return !strcmp(path, "AppleIntelTGLGraphicsVADriver") || !strcmp(path, "TGLVA") || !strcmp(path, "P") ?
+        return !strcmp(path, "AppleIntelTGLGraphicsVADriver") || !strcmp(path, "TGLVA") || !strcmp(path, "P") ||
+            (codecs.vp9 && !strcmp(path, "V9")) ?
             Client::WebKitGPU : Client::None;
     }
     constexpr const char metal[] = "/Library/GPUBundles/AppleIntelTGLGraphicsMTLDriver.bundle/Contents/MacOS/";
     if (strncmp(path, metal, sizeof(metal)-1)) return Client::None;
     path += sizeof(metal)-1;
+    if (codecs.av1 && (!strcmp(path, "XeAV1Ldr") || !strcmp(path, "CS")))
+        return Client::WebKitGPU;
     return !strcmp(path, "AppleIntelTGLGraphicsMTLDriver") || !strcmp(path, "descriptor.dylib") ||
         !strcmp(path, "impostor.dylib") || !strcmp(path, "libigdmd.dylib") ? Client::WebKitGPU : Client::None;
 }

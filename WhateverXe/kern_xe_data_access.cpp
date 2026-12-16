@@ -2,6 +2,7 @@
 #include "kern_xe_data_access.hpp"
 #include "kern_xe_data_policy.hpp"
 #include <Headers/kern_api.hpp>
+#include <Headers/kern_util.hpp>
 #include <IOKit/IORegistryEntry.h>
 #include <libkern/OSAtomic.h>
 
@@ -22,6 +23,7 @@ using Map = int (*)(void *, void *, void *, int, int, uint64_t, int *);
 Open originalOpen;
 Map originalMap;
 bool enabled, ready;
+XeDataPolicy::Decoders decoders {};
 volatile SInt32 readGrants, mapGrants;
 
 bool knownOS() {
@@ -34,7 +36,7 @@ bool allowed(void *vnode, bool executable) {
     int length = sizeof(path);
     // vn_getpath does not enter the filesystem; never reopen a path in a MAC hook.
     if (getPath(vnode, path, &length)) return false;
-    const auto client = XeDataPolicy::clientForFile(path, executable);
+    const auto client = XeDataPolicy::clientForFile(path, executable, decoders);
     if (client == XeDataPolicy::Client::None) return false;
     auto process = currentProcess();
     if (!process) return false;
@@ -73,7 +75,10 @@ int checkMap(void *cred, void *file, void *label, int prot, int flags, uint64_t 
 }
 
 void XeDataAccess::init() {
-    if (knownOS()) lilu.onKextLoadForce(&sandbox);
+    if (!knownOS()) return;
+    decoders.vp9 = checkKernelArgument("-wex-g15-vp9");
+    decoders.av1 = checkKernelArgument("-wex-av1") && !checkKernelArgument("-xeav1off");
+    lilu.onKextLoadForce(&sandbox);
 }
 KernelPatcher::KextInfo &XeDataAccess::dependency() { return sandbox; }
 void XeDataAccess::processKernel(KernelPatcher &p) {

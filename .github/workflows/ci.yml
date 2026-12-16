@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/xe-video-decoders']
     tags: ['*']
   pull_request:
   workflow_dispatch:
@@ -15,6 +15,22 @@ concurrency:
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
+  codecs:
+    name: Optional video decoders
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - run: bash tools/build-codecs.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Video-decoders
+          path: build/codecs/
+          if-no-files-found: error
+
   build:
     name: Test and build
     runs-on: macos-15-intel
