@@ -37,6 +37,11 @@ av = replace(av, 'cmd_install() {\n  require_root', f'''cmd_install() {{
 av = replace(av, 'cmd_remove() {\n  require_root', '''cmd_remove() {
   require_root
   ''' + identity + '''
+  for host in AppleIntelTGLGraphicsMTLDriver CS; do
+    if [ -f "$MTL_MACOS/$host" ] && [ ! -f "$BACKUP_DIR/$host" ]; then
+      echo "Missing Metal backup for $host" >&2; exit 1
+    fi
+  done
   [ -f "$BACKUP_DIR/AppleIntelTGLGraphicsMTLDriver" ] || {
     echo "Missing Metal backup" >&2; exit 1
   }''')
@@ -55,6 +60,11 @@ vp = replace(vp, '    j=$(rd', '''    ''' + identity + '''
     j=$(rd''')
 vp = replace(vp, '    root; rm -f "$M/V9" "$CONF" "$MODE"', '''    root
     ''' + identity + '''
+    for host in TGLVA P; do
+      if [ -f "$M/$host" ] && [ ! -f "$BK/$host" ]; then
+        echo "Missing VA backup for $host" >&2; exit 1
+      fi
+    done
     [ -f "$BK/driver" ] && { [ -f "$BK/P" ] || [ -f "$BK/TGLVA" ]; } || {
       echo "Missing VA backup" >&2; exit 1
     }
